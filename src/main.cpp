@@ -23,14 +23,16 @@ extern "C" {
     }
     ESP_ERROR_CHECK(nvsInitResult);
 
-    static Led onBoardLed(GPIO_NUM_8);
+    static Led pumpOne(GPIO_NUM_3);
+    static Led pumpTwo(GPIO_NUM_4);
     static Queue<LedMessage> ledCommandQueue(8);
     if(!ledCommandQueue.isValid()) {
       ESP_LOGE("main", "Failed to create queue - halting startup");
       return;
     }
 
-    static LedConsumerTask ledConsumer(ledCommandQueue, onBoardLed);
+    static LedConsumerTask pumpOneConsumer(ledCommandQueue, pumpOne);
+    static LedConsumerTask pumpTwoConsumer(ledCommandQueue, pumpTwo);
     static LedCommandDispatcher ledCommandDispatcher(ledCommandQueue);
 
     static LedBluetoothService ledBluetoothService(ledCommandDispatcher);
@@ -41,7 +43,8 @@ extern "C" {
     static BluetoothDeviceIdentity bluetoothDeviceIdentity;
     static BluetoothPeripheral bluetoothPeripheral(bluetoothDeviceIdentity, bleServices);
 
-    ledConsumer.addObserver(&ledBluetoothService);
+    pumpOneConsumer.addObserver(&ledBluetoothService);
+    pumpTwoConsumer.addObserver(&ledBluetoothService);
 
     bluetoothPeripheral.setConnectionStateHandler([](BluetoothConnectionState state) {
       switch (state) {
@@ -53,7 +56,8 @@ extern "C" {
       }
     );
 
-    ledConsumer.start("LedController", 4096, tskIDLE_PRIORITY + 1);
+    pumpOneConsumer.start("LedController", 4096, tskIDLE_PRIORITY + 1);
+    pumpTwoConsumer.start("LedController", 4096, tskIDLE_PRIORITY + 1);
 
     if(!bluetoothPeripheral.start()) {
       ESP_LOGE(TAG, "BLE failed to start (continuing without BLE)");

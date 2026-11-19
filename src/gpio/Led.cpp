@@ -16,12 +16,12 @@ Led::Led(gpio_num_t pin) : pin(pin), state(false) {
 }
 
 void Led::turnOff() {
-  gpio_set_level(pin, 1);
+  gpio_set_level(pin, 0);
   setState(false);
 }
 
 void Led::turnOn() {
-  gpio_set_level(pin, 0);
+  gpio_set_level(pin, 1);
   setState(true);
 }
 
