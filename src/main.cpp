@@ -25,15 +25,16 @@ extern "C" {
 
     static Led pumpOne(GPIO_NUM_3);
     static Led pumpTwo(GPIO_NUM_4);
-    static Queue<LedMessage> ledCommandQueue(8);
-    if(!ledCommandQueue.isValid()) {
+    static Queue<LedMessage> pumpOneCommandQueue(8);
+    static Queue<LedMessage> pumpTwoCommandQueue(8);
+    if(!pumpOneCommandQueue.isValid() || !pumpTwoCommandQueue.isValid()) {
       ESP_LOGE("main", "Failed to create queue - halting startup");
       return;
     }
 
-    static LedConsumerTask pumpOneConsumer(ledCommandQueue, pumpOne);
-    static LedConsumerTask pumpTwoConsumer(ledCommandQueue, pumpTwo);
-    static LedCommandDispatcher ledCommandDispatcher(ledCommandQueue);
+    static LedConsumerTask pumpOneConsumer(pumpOneCommandQueue, pumpOne);
+    static LedConsumerTask pumpTwoConsumer(pumpTwoCommandQueue, pumpTwo);
+    static LedCommandDispatcher ledCommandDispatcher(pumpOneCommandQueue, pumpTwoCommandQueue);
 
     static LedBluetoothService ledBluetoothService(ledCommandDispatcher);
 
