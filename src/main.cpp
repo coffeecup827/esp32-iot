@@ -12,6 +12,10 @@
 
 namespace {
   constexpr const char* TAG = "Main";
+  constexpr const char* LED1_COMMAND_UUID = "303e4d0a-820b-439b-9db4-83a1a63bd0a5";
+  constexpr const char* LED1_STATUS_UUID = "303e4d0a-820b-439b-9db4-83a1a63bd0a6";
+  constexpr const char* LED2_COMMAND_UUID = "303e4d0a-820b-439b-9db4-83a1a63bd0a9";
+  constexpr const char* LED2_STATUS_UUID = "303e4d0a-820b-439b-9db4-83a1a63bd0aa";
 }
 
 extern "C" {
@@ -34,18 +38,21 @@ extern "C" {
 
     static LedConsumerTask pumpOneConsumer(pumpOneCommandQueue, pumpOne);
     static LedConsumerTask pumpTwoConsumer(pumpTwoCommandQueue, pumpTwo);
-    static LedCommandDispatcher ledCommandDispatcher(pumpOneCommandQueue, pumpTwoCommandQueue);
+    static LedCommandDispatcher pumpOneDispatcher(pumpOneCommandQueue);
+    static LedCommandDispatcher pumpTwoDispatcher(pumpTwoCommandQueue);
 
-    static LedBluetoothService ledBluetoothService(ledCommandDispatcher);
+    static LedBluetoothService pumpOneBluetoothService(pumpOneDispatcher, LED1_COMMAND_UUID, LED1_STATUS_UUID);
+    static LedBluetoothService pumpTwoBluetoothService(pumpTwoDispatcher, LED2_COMMAND_UUID, LED2_STATUS_UUID);
 
     std::vector<IBluetoothService*> bleServices;
-    bleServices.push_back(&ledBluetoothService);
+    bleServices.push_back(&pumpOneBluetoothService);
+    bleServices.push_back(&pumpTwoBluetoothService);
 
     static BluetoothDeviceIdentity bluetoothDeviceIdentity;
     static BluetoothPeripheral bluetoothPeripheral(bluetoothDeviceIdentity, bleServices);
 
-    pumpOneConsumer.addObserver(&ledBluetoothService);
-    pumpTwoConsumer.addObserver(&ledBluetoothService);
+    pumpOneConsumer.addObserver(&pumpOneBluetoothService);
+    pumpTwoConsumer.addObserver(&pumpTwoBluetoothService);
 
     bluetoothPeripheral.setConnectionStateHandler([](BluetoothConnectionState state) {
       switch (state) {
@@ -57,8 +64,14 @@ extern "C" {
       }
     );
 
-    pumpOneConsumer.start("LedController", 4096, tskIDLE_PRIORITY + 1);
-    pumpTwoConsumer.start("LedController", 4096, tskIDLE_PRIORITY + 1);
+    if(!pumpOneConsumer.start("LedController", 4096, tskIDLE_PRIORITY + 1)) {
+      ESP_LOGE(TAG, "Failed to start pumpOne consumer - halting startup");
+      return;
+    }
+    if(!pumpTwoConsumer.start("LedController", 4096, tskIDLE_PRIORITY + 1)) {
+      ESP_LOGE(TAG, "Failed to start pumpTwo consumer - halting startup");
+      return;
+    }
 
     if(!bluetoothPeripheral.start()) {
       ESP_LOGE(TAG, "BLE failed to start (continuing without BLE)");

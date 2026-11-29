@@ -3,21 +3,19 @@
 
 namespace {
   constexpr const char* TAG = "LedBluetoothService";
-  constexpr const char* LED_COMMAND_UUID = "303e4d0a-820b-439b-9db4-83a1a63bd0a5";
-  constexpr const char* LED_STATUS_UUID = "303e4d0a-820b-439b-9db4-83a1a63bd0a6";
 }
 
-LedBluetoothService::LedBluetoothService(IDispatcher<LedBluetoothCommand>& ledCommandDispatcher)
-  : ledCommandDispatcher(ledCommandDispatcher) {
+LedBluetoothService::LedBluetoothService(IDispatcher<LedBluetoothCommand>& ledCommandDispatcher, const char* ledCommandUuid, const char* ledStatusUuid)
+  : ledCommandDispatcher(ledCommandDispatcher), ledCommandUuid(ledCommandUuid), ledStatusUuid(ledStatusUuid) {
 }
 
 bool LedBluetoothService::registerWith(NimBLEService* bleService) {
   ledCommandCharacteristic = bleService->createCharacteristic(
-    LED_COMMAND_UUID, 
+    ledCommandUuid,
     NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::WRITE_ENC
   );
   ledStatusCharacteristic = bleService->createCharacteristic(
-    LED_STATUS_UUID,
+    ledStatusUuid,
     NIMBLE_PROPERTY::READ | NIMBLE_PROPERTY::READ_ENC | NIMBLE_PROPERTY::NOTIFY
   );
 
@@ -33,6 +31,7 @@ bool LedBluetoothService::registerWith(NimBLEService* bleService) {
 
 void LedBluetoothService::onLedStateChanged(bool ledState) {
   if(!ledStatusCharacteristic) {
+    ESP_LOGE(TAG, "LED state changed before status characteristic registered");
     return;
   }
   ledStatusCharacteristic->setValue(static_cast<uint8_t>(ledState ? 1 : 0));
@@ -52,7 +51,9 @@ void LedBluetoothService::onWrite(NimBLECharacteristic* characteristic, NimBLECo
     switch (static_cast<uint8_t>(bleInput[0])) {
       case 0x00: ledCommand = LedBluetoothCommand::TURN_OFF; break;
       case 0x01: ledCommand = LedBluetoothCommand::TURN_ON;  break;
-      default: return;
+      default:
+        ESP_LOGE(TAG, "Invalid LED command byte: 0x%02x", static_cast<uint8_t>(bleInput[0]));
+        return;
     }
 
     if(!ledCommandDispatcher.dispatch(ledCommand)) {
