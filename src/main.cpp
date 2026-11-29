@@ -27,32 +27,32 @@ extern "C" {
     }
     ESP_ERROR_CHECK(nvsInitResult);
 
-    static Led pumpOne(GPIO_NUM_3);
-    static Led pumpTwo(GPIO_NUM_4);
-    static Queue<LedMessage> pumpOneCommandQueue(8);
-    static Queue<LedMessage> pumpTwoCommandQueue(8);
-    if(!pumpOneCommandQueue.isValid() || !pumpTwoCommandQueue.isValid()) {
+    static Led ledOne(GPIO_NUM_3);
+    static Led ledTwo(GPIO_NUM_4);
+    static Queue<LedMessage> ledOneCommandQueue(8);
+    static Queue<LedMessage> ledTwoCommandQueue(8);
+    if(!ledOneCommandQueue.isValid() || !ledTwoCommandQueue.isValid()) {
       ESP_LOGE("main", "Failed to create queue - halting startup");
       return;
     }
 
-    static LedConsumerTask pumpOneConsumer(pumpOneCommandQueue, pumpOne);
-    static LedConsumerTask pumpTwoConsumer(pumpTwoCommandQueue, pumpTwo);
-    static LedCommandDispatcher pumpOneDispatcher(pumpOneCommandQueue);
-    static LedCommandDispatcher pumpTwoDispatcher(pumpTwoCommandQueue);
+    static LedConsumerTask ledOneConsumer(ledOneCommandQueue, ledOne);
+    static LedConsumerTask ledTwoConsumer(ledTwoCommandQueue, ledTwo);
+    static LedCommandDispatcher ledOneDispatcher(ledOneCommandQueue);
+    static LedCommandDispatcher ledTwoDispatcher(ledTwoCommandQueue);
 
-    static LedBluetoothService pumpOneBluetoothService(pumpOneDispatcher, LED1_COMMAND_UUID, LED1_STATUS_UUID);
-    static LedBluetoothService pumpTwoBluetoothService(pumpTwoDispatcher, LED2_COMMAND_UUID, LED2_STATUS_UUID);
+    static LedBluetoothService ledOneBluetoothService(ledOneDispatcher, LED1_COMMAND_UUID, LED1_STATUS_UUID);
+    static LedBluetoothService ledTwoBluetoothService(ledTwoDispatcher, LED2_COMMAND_UUID, LED2_STATUS_UUID);
 
     std::vector<IBluetoothService*> bleServices;
-    bleServices.push_back(&pumpOneBluetoothService);
-    bleServices.push_back(&pumpTwoBluetoothService);
+    bleServices.push_back(&ledOneBluetoothService);
+    bleServices.push_back(&ledTwoBluetoothService);
 
     static BluetoothDeviceIdentity bluetoothDeviceIdentity;
     static BluetoothPeripheral bluetoothPeripheral(bluetoothDeviceIdentity, bleServices);
 
-    pumpOneConsumer.addObserver(&pumpOneBluetoothService);
-    pumpTwoConsumer.addObserver(&pumpTwoBluetoothService);
+    ledOneConsumer.addObserver(&ledOneBluetoothService);
+    ledTwoConsumer.addObserver(&ledTwoBluetoothService);
 
     bluetoothPeripheral.setConnectionStateHandler([](BluetoothConnectionState state) {
       switch (state) {
@@ -64,12 +64,12 @@ extern "C" {
       }
     );
 
-    if(!pumpOneConsumer.start("LedController", 4096, tskIDLE_PRIORITY + 1)) {
-      ESP_LOGE(TAG, "Failed to start pumpOne consumer - halting startup");
+    if(!ledOneConsumer.start("LedController", 4096, tskIDLE_PRIORITY + 1)) {
+      ESP_LOGE(TAG, "Failed to start ledOne consumer - halting startup");
       return;
     }
-    if(!pumpTwoConsumer.start("LedController", 4096, tskIDLE_PRIORITY + 1)) {
-      ESP_LOGE(TAG, "Failed to start pumpTwo consumer - halting startup");
+    if(!ledTwoConsumer.start("LedController", 4096, tskIDLE_PRIORITY + 1)) {
+      ESP_LOGE(TAG, "Failed to start ledTwo consumer - halting startup");
       return;
     }
 
