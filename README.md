@@ -42,6 +42,8 @@ A successful BLE write acknowledgment does **not** guarantee the command was que
 
 ## Build & Flash (PlatformIO)
 
+This environment targets a board with 4 MB flash, matching its ESP-IDF sdkconfig. Check the physical flash capacity of your hardware before flashing; if it differs, adjust both the PlatformIO board flash size and the ESP-IDF `CONFIG_ESPTOOLPY_FLASHSIZE` setting accordingly.
+
 ```bash
 # Build
 pio run -e esp32-c3-devkitm-1

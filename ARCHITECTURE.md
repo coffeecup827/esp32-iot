@@ -96,6 +96,12 @@ The dispatcher, BLE service, and observer interfaces are generic over the LED ch
 
 No changes to existing components are required.
 
+## Build Configuration
+
+The `sdkconfig.esp32-c3-devkitm-1` sets `CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y` (4 MB flash size) to match the PlatformIO board definition for `esp32-c3-devkitm-1`, which also specifies 4 MB flash. The partition table remains the default single-app layout (`partitions_singleapp.csv`); no custom partition changes are required.
+
+The 4 MB flash size in sdkconfig is a build-time setting that tells the toolchain how much flash to assume when generating the binary and partition table. This setting itself does not verify physical flash capacity. The actual board must have at least 4 MB of flash for the firmware to function correctly; if the physical flash is smaller, the build will appear to succeed but the mismatch can cause boot or runtime failures.
+
 ## Host Tests
 
 The host unit-test harness (`test/host/`) compiles the dispatcher, BLE service, and queue logic against mock NimBLE and FreeRTOS queue headers. These tests validate command validation, queue isolation, dispatch success/failure, and status notification logic. They **do not** compile the GPIO driver, nor establish real BLE radio behaviour or NimBLE stack timing; hardware testing is required for those aspects.
