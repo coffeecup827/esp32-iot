@@ -9,10 +9,10 @@ class LedCommandDispatcher : public IDispatcher<LedBluetoothCommand> {
   private:
     std::uint32_t sequenceNumber {0};
     Queue<LedMessage>& ledCommandQueue;
-    Queue<LedMessage>& ledCmmandQueueTwo;
+    Queue<LedMessage>& ledCommandQueueTwo;
 
   public:
-    LedCommandDispatcher(Queue<LedMessage>& ledCmmandQueue, Queue<LedMessage>& ledCmmandQueueTwo);
+    LedCommandDispatcher(Queue<LedMessage>& ledCmmandQueue, Queue<LedMessage>& ledCommandQueueTwo);
     bool dispatch(LedBluetoothCommand& command) override;
 
 };

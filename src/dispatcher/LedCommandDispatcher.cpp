@@ -1,7 +1,7 @@
 #include "dispatcher/LedCommandDispatcher.h"
 
 LedCommandDispatcher::LedCommandDispatcher(Queue<LedMessage>& queue, Queue<LedMessage>& queue2)
-  : ledCommandQueue(queue), ledCmmandQueueTwo(queue2) {
+  : ledCommandQueue(queue), ledCommandQueueTwo(queue2) {
 };
 
 bool LedCommandDispatcher::dispatch(LedBluetoothCommand& command) {
@@ -11,5 +11,5 @@ bool LedCommandDispatcher::dispatch(LedBluetoothCommand& command) {
     .bluetoothCommand = command,
   };
 
-  return ledCommandQueue.send(message, 0) && ledCmmandQueueTwo.send(message, 0);
+  return ledCommandQueue.send(message, 0) && ledCommandQueueTwo.send(message, 0);
 };
