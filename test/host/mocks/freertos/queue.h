@@ -1,6 +1,7 @@
 #pragma once
 
 #include "freertos/FreeRTOS.h"
+#include "esp_timer.h"
 #include <deque>
 #include <vector>
 #include <cstring>
@@ -33,12 +34,19 @@ inline BaseType_t xQueueSend(QueueHandle_t queue, const void* item, TickType_t /
   return pdTRUE;
 }
 
-inline BaseType_t xQueueReceive(QueueHandle_t queue, void* item, TickType_t /*xTicksToWait*/) {
+inline BaseType_t xQueueReceive(QueueHandle_t queue, void* item, TickType_t xTicksToWait) {
   if (queue->items.empty()) {
+    if (xTicksToWait != portMAX_DELAY) {
+      testClockUs += static_cast<int64_t>(xTicksToWait) * 1000000 / configTICK_RATE_HZ;
+    }
     return pdFALSE;
   }
   const auto& front = queue->items.front();
   std::memcpy(item, front.data(), front.size());
   queue->items.pop_front();
   return pdTRUE;
+}
+
+inline UBaseType_t uxQueueSpacesAvailable(QueueHandle_t queue) {
+  return static_cast<UBaseType_t>(queue->capacity - queue->items.size());
 }

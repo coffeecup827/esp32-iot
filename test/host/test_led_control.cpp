@@ -6,14 +6,19 @@
 #include "dispatcher/LedCommandDispatcher.h"
 #include "messages/LedBluetoothCommand.h"
 #include "messages/LedMessage.h"
+#include "messages/LedStatus.h"
+#include "tasks/LedCalibrationGate.h"
 #include "tasks/Queue.h"
 
 int main() {
-    Queue<LedMessage> queue1(1);
-    Queue<LedMessage> queue2(1);
+    Queue<LedMessage> queue1(2);
+    Queue<LedMessage> queue2(2);
 
-    LedCommandDispatcher dispatcher1(queue1);
-    LedCommandDispatcher dispatcher2(queue2);
+    LedCalibrationGate gate1;
+    LedCalibrationGate gate2;
+
+    LedCommandDispatcher dispatcher1(queue1, gate1);
+    LedCommandDispatcher dispatcher2(queue2, gate2);
 
     LedBluetoothService service1(dispatcher1, "led-cmd-1", "led-status-1");
     LedBluetoothService service2(dispatcher2, "led-cmd-2", "led-status-2");
@@ -51,7 +56,7 @@ int main() {
     LedMessage msgEmpty;
     assert(!queue2.receive(msgEmpty, 0));
 
-    service1.onLedStateChanged(true);
+    service1.onLedStateChanged(LedStatus::ON);
 
     assert(status1->getValue() == std::string(1, char(1)));
     assert(status1->notifications == 1);
@@ -67,7 +72,7 @@ int main() {
     assert(queue2.receive(msgQ2, 0));
     assert(msgQ2.bluetoothCommand == LedBluetoothCommand::TURN_ON);
 
-    service2.onLedStateChanged(true);
+    service2.onLedStateChanged(LedStatus::ON);
 
     assert(status1->getValue() == std::string(1, char(1)));
     assert(status1->notifications == 1);
@@ -83,7 +88,7 @@ int main() {
     LedMessage msgQ2b;
     assert(!queue2.receive(msgQ2b, 0));
 
-    service1.onLedStateChanged(false);
+    service1.onLedStateChanged(LedStatus::OFF);
 
     assert(status2->getValue() == std::string(1, char(1)));
     assert(status2->notifications == 1);
@@ -99,7 +104,7 @@ int main() {
     LedMessage msgOn1q2;
     assert(!queue2.receive(msgOn1q2, 0));
 
-    service1.onLedStateChanged(true);
+    service1.onLedStateChanged(LedStatus::ON);
 
     cmd2->write(std::string(1, char(0)));
 
@@ -109,7 +114,7 @@ int main() {
     LedMessage msgOff2q1;
     assert(!queue1.receive(msgOff2q1, 0));
 
-    service2.onLedStateChanged(false);
+    service2.onLedStateChanged(LedStatus::OFF);
 
     assert(status1->getValue() == std::string(1, char(1)));
     assert(status1->notifications == 3);
@@ -125,18 +130,35 @@ int main() {
     LedMessage msgInv2;
     assert(!queue1.receive(msgInv2, 0));
 
-    cmd1->write(std::string(1, char(2)));
+    cmd1->write(std::string(1, char(3)));
     LedMessage msgInv3;
     assert(!queue1.receive(msgInv3, 0));
 
     cmd1->write(std::string(1, char(1)));
-    cmd1->write(std::string(1, char(0)));
+    cmd1->write(std::string(1, char(1)));
 
     LedMessage msgFull;
     assert(queue1.receive(msgFull, 0));
     assert(msgFull.bluetoothCommand == LedBluetoothCommand::TURN_ON);
     LedMessage msgFull2;
     assert(!queue1.receive(msgFull2, 0));
+
+    assert(status2->getValue() == std::string(1, char(0)));
+    assert(status2->notifications == 2);
+
+    cmd1->write(std::string(1, char(2)));
+
+    LedMessage msgCal1;
+    assert(queue1.receive(msgCal1, 0));
+    assert(msgCal1.bluetoothCommand == LedBluetoothCommand::CALIBRATE);
+
+    LedMessage msgCal2;
+    assert(!queue2.receive(msgCal2, 0));
+
+    service1.onLedStateChanged(LedStatus::CALIBRATING);
+
+    assert(status1->getValue() == std::string(1, char(2)));
+    assert(status1->notifications == 4);
 
     assert(status2->getValue() == std::string(1, char(0)));
     assert(status2->notifications == 2);

@@ -4,6 +4,7 @@
 #include "tasks/Queue.h"
 #include "messages/LedMessage.h"
 #include "tasks/LedConsumerTask.h"
+#include "tasks/LedCalibrationGate.h"
 #include "nvs_flash.h"
 #include "dispatcher/LedCommandDispatcher.h"
 #include "ble/BluetoothDeviceIdentity.h"
@@ -29,17 +30,19 @@ extern "C" {
 
     static Led ledOne(GPIO_NUM_3);
     static Led ledTwo(GPIO_NUM_4);
-    static Queue<LedMessage> ledOneCommandQueue(8);
-    static Queue<LedMessage> ledTwoCommandQueue(8);
+    static Queue<LedMessage> ledOneCommandQueue(9);
+    static Queue<LedMessage> ledTwoCommandQueue(9);
+    static LedCalibrationGate ledOneCalibrationGate;
+    static LedCalibrationGate ledTwoCalibrationGate;
     if(!ledOneCommandQueue.isValid() || !ledTwoCommandQueue.isValid()) {
       ESP_LOGE("main", "Failed to create queue - halting startup");
       return;
     }
 
-    static LedConsumerTask ledOneConsumer(ledOneCommandQueue, ledOne);
-    static LedConsumerTask ledTwoConsumer(ledTwoCommandQueue, ledTwo);
-    static LedCommandDispatcher ledOneDispatcher(ledOneCommandQueue);
-    static LedCommandDispatcher ledTwoDispatcher(ledTwoCommandQueue);
+    static LedConsumerTask ledOneConsumer(ledOneCommandQueue, ledOne, ledOneCalibrationGate);
+    static LedConsumerTask ledTwoConsumer(ledTwoCommandQueue, ledTwo, ledTwoCalibrationGate);
+    static LedCommandDispatcher ledOneDispatcher(ledOneCommandQueue, ledOneCalibrationGate);
+    static LedCommandDispatcher ledTwoDispatcher(ledTwoCommandQueue, ledTwoCalibrationGate);
 
     static LedBluetoothService ledOneBluetoothService(ledOneDispatcher, LED1_COMMAND_UUID, LED1_STATUS_UUID);
     static LedBluetoothService ledTwoBluetoothService(ledTwoDispatcher, LED2_COMMAND_UUID, LED2_STATUS_UUID);

@@ -31,6 +31,11 @@ template <typename T> class Queue {
       return handle != nullptr;
     }
 
+    [[nodiscard]]
+    size_t availableSpaces() const {
+      return uxQueueSpacesAvailable(handle);
+    }
+
     // make queue uncopyable
     // remove constructor copy
     Queue(const Queue&) = delete;

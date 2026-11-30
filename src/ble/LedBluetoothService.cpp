@@ -29,12 +29,12 @@ bool LedBluetoothService::registerWith(NimBLEService* bleService) {
   return true;
 }
 
-void LedBluetoothService::onLedStateChanged(bool ledState) {
+void LedBluetoothService::onLedStateChanged(LedStatus state) {
   if(!ledStatusCharacteristic) {
     ESP_LOGE(TAG, "LED state changed before status characteristic registered");
     return;
   }
-  ledStatusCharacteristic->setValue(static_cast<uint8_t>(ledState ? 1 : 0));
+  ledStatusCharacteristic->setValue(static_cast<uint8_t>(state));
   ledStatusCharacteristic->notify();
 }
 
@@ -51,6 +51,7 @@ void LedBluetoothService::onWrite(NimBLECharacteristic* characteristic, NimBLECo
     switch (static_cast<uint8_t>(bleInput[0])) {
       case 0x00: ledCommand = LedBluetoothCommand::TURN_OFF; break;
       case 0x01: ledCommand = LedBluetoothCommand::TURN_ON;  break;
+      case 0x02: ledCommand = LedBluetoothCommand::CALIBRATE; break;
       default:
         ESP_LOGE(TAG, "Invalid LED command byte: 0x%02x", static_cast<uint8_t>(bleInput[0]));
         return;
