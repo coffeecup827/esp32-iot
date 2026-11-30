@@ -17,12 +17,12 @@ Led::Led(gpio_num_t pin) : pin(pin), state(false) {
 }
 
 void Led::turnOff() {
-  ESP_ERROR_CHECK(gpio_set_level(pin, 0));
+  ESP_ERROR_CHECK(gpio_set_level(pin, 1));
   setState(false);
 }
 
 void Led::turnOn() {
-  ESP_ERROR_CHECK(gpio_set_level(pin, 1));
+  ESP_ERROR_CHECK(gpio_set_level(pin, 0));
   setState(true);
 }
 

@@ -28,7 +28,7 @@ extern "C" {
     }
     ESP_ERROR_CHECK(nvsInitResult);
 
-    static Led ledOne(GPIO_NUM_3);
+    static Led ledOne(GPIO_NUM_8);
     static Led ledTwo(GPIO_NUM_4);
     static Queue<LedMessage> ledOneCommandQueue(9);
     static Queue<LedMessage> ledTwoCommandQueue(9);
