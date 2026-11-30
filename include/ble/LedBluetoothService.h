@@ -11,12 +11,14 @@ class LedBluetoothService : public IBluetoothService,
 {
   private:
     IDispatcher<LedBluetoothCommand>& ledCommandDispatcher;
+    const char* const ledCommandUuid;
+    const char* const ledStatusUuid;
     NimBLECharacteristic* ledCommandCharacteristic {nullptr};
     NimBLECharacteristic* ledStatusCharacteristic {nullptr};
 
   public:
-    LedBluetoothService(IDispatcher<LedBluetoothCommand>& ledCommandDispatcher);
+    LedBluetoothService(IDispatcher<LedBluetoothCommand>& ledCommandDispatcher, const char* ledCommandUuid, const char* ledStatusUuid);
     void onWrite(NimBLECharacteristic* characteristic, NimBLEConnInfo& bleConnectionInfo) override;
-    void onLedStateChanged(bool ledState) override;
+    void onLedStateChanged(LedStatus state) override;
     bool registerWith(NimBLEService* service) override;
 };

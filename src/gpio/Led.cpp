@@ -1,4 +1,5 @@
 #include "led/Led.h"
+#include "esp_err.h"
 
 Led::Led(gpio_num_t pin) : pin(pin), state(false) {
 
@@ -10,18 +11,18 @@ Led::Led(gpio_num_t pin) : pin(pin), state(false) {
     .intr_type = GPIO_INTR_DISABLE
   };
 
-  gpio_config(&ledIOConfig);
+  ESP_ERROR_CHECK(gpio_config(&ledIOConfig));
 
   turnOff();
 }
 
 void Led::turnOff() {
-  gpio_set_level(pin, 1);
+  ESP_ERROR_CHECK(gpio_set_level(pin, 1));
   setState(false);
 }
 
 void Led::turnOn() {
-  gpio_set_level(pin, 0);
+  ESP_ERROR_CHECK(gpio_set_level(pin, 0));
   setState(true);
 }
 
